@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Password Security Toolkit</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Password Security Toolkit</h1>
+        <p>Protect your passwords. Understand your security.</p>
+    </header>
+
+    <main>
+        <h2>Explore Our Tools</h2>
+
+        <div class="tools">
+
+            <!-- Password Strength Checker -->
+            <div class="card">
+                <h3>Password Strength Checker</h3>
+
+                <p>Check your password strength and get security suggestions.</p>
+
+                <br>
+
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Enter a test password"
+                >
+
+                <br><br>
+
+                <button onclick="checkStrength()">
+                    Check Strength
+                </button>
+
+                <div id="result">
+                    <div id="strength-bar">
+                        <div id="strength-fill"></div>
+                    </div>
+
+                    <p id="strength-text"></p>
+                </div>
+            </div>
+
+            <!-- Password Generator -->
+            <div class="card">
+                <h3>Password Generator</h3>
+
+                <p>Create strong and random passwords for better security.</p>
+
+                <br>
+
+                <label for="length">Password length:</label>
+
+                <input
+                    type="number"
+                    id="length"
+                    value="12"
+                    min="8"
+                    max="64"
+                >
+
+                <br><br>
+
+                <button onclick="generatePassword()">
+                    Generate Password
+                </button>
+
+                <p id="generated-password"></p>
+
+                <button onclick="copyPassword()">
+                    Copy Password
+                </button>
+
+                <p id="copy-message"></p>
+            </div>
+
+            <!-- Hash Generator -->
+            <div class="card">
+                <h3>Hash Generator</h3>
+
+                <p>Generate a hash from text using different algorithms.</p>
+
+                <br>
+
+                <input
+                    type="text"
+                    id="hash-input"
+                    placeholder="Enter text to hash"
+                >
+
+                <br><br>
+
+                <select id="hash-algorithm">
+                    <option value="sha256">SHA-256</option>
+                    <option value="sha512">SHA-512</option>
+                    <option value="md5">MD5 (not secure)</option>
+                </select>
+
+                <br><br>
+
+                <button onclick="generateHash()">
+                    Generate Hash
+                </button>
+
+                <p id="hash-result"></p>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        Password Security Toolkit | Educational Project
+    </footer>
+
+    <script>
+
+    // Password Strength Checker
+    async function checkStrength() {
+        const password = document.getElementById("password").value;
+        const fill = document.getElementById("strength-fill");
+        const text = document.getElementById("strength-text");
+
+        if (password === "") {
+            text.innerText = "Please enter a password.";
+            fill.style.width = "0%";
+            return;
+        }
+
+        const response = await fetch("/api/password-strength", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            text.innerText = data.error;
+            return;
+        }
+
+        const colors = [
+            "#ef4444",
+            "#f97316",
+            "#eab308",
+            "#22c55e",
+            "#16a34a"
+        ];
+
+        const widths = [20, 40, 60, 80, 100];
+
+        fill.style.width = widths[data.score] + "%";
+        fill.style.backgroundColor = colors[data.score];
+
+        text.innerText =
+            "Strength: " + data.rating + " (" + data.score + "/4)";
+    }
+
+
+    // Password Generator
+    function generatePassword() {
+        const length = Number(document.getElementById("length").value);
+        const output = document.getElementById("generated-password");
+        const message = document.getElementById("copy-message");
+
+        message.innerText = "";
+
+        if (!Number.isInteger(length) || length < 8 || length > 64) {
+            output.innerText = "Choose a length between 8 and 64.";
+            return;
+        }
+
+        const characters =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+            "abcdefghijklmnopqrstuvwxyz" +
+            "0123456789" +
+            "!@#$%^&*";
+
+        const randomValues = new Uint32Array(length);
+        crypto.getRandomValues(randomValues);
+
+        let password = "";
+
+        for (let i = 0; i < length; i++) {
+            password += characters[randomValues[i] % characters.length];
+        }
+
+        output.innerText = password;
+    }
+
+
+    // Copy Password
+    async function copyPassword() {
+        const password = document.getElementById("generated-password").innerText;
+        const message = document.getElementById("copy-message");
+
+        if (!password || password.includes("Choose a length")) {
+            message.innerText = "Generate a password first.";
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(password);
+            message.innerText = "Password copied!";
+        } catch {
+            message.innerText = "Copy failed. Please copy it manually.";
+        }
+    }
+
+
+    // Hash Generator
+    async function generateHash() {
+        const text = document.getElementById("hash-input").value;
+        const algorithm = document.getElementById("hash-algorithm").value;
+        const result = document.getElementById("hash-result");
+
+        if (text === "") {
+            result.innerText = "Please enter text to hash.";
+            return;
+        }
+
+        const response = await fetch("/api/hash", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: text,
+                algorithm: algorithm
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            result.innerText = data.error;
+            return;
+        }
+
+        result.innerText =
+            data.algorithm.toUpperCase() + ":\n" + data.hash;
+    }
+
+    </script>
+
+</body>
+</html>
+
+
